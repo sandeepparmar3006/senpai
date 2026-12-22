@@ -33,7 +33,7 @@ def embed_texts(texts: list[str], retries: int = 4) -> list[list[float]]:
                 break
             if "daily free allocation" in r.text:
                 raise DailyCapReached(r.text[:300])
-            if r.status_code not in (429, 500, 502, 503) or attempt == retries - 1:
+            if r.status_code not in (409, 429, 500, 502, 503) or attempt == retries - 1:
                 raise RuntimeError(f"Cloudflare embed {r.status_code}: {r.text[:300]}")
             time.sleep(2**attempt)
         vecs = r.json()["result"]["data"]

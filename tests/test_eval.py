@@ -2,9 +2,10 @@
 import json
 import sys
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "eval"))
-from eval import LIVE_COUNT_FILTERS, build_context, check_gate, keyword_hit, retrieval_hit  # noqa: E402
+from eval import LIVE_COUNT_FILTERS, build_context, check_gate, embed_query, keyword_hit, retrieval_hit  # noqa: E402
 
 
 def test_check_gate():
@@ -64,6 +65,17 @@ def test_qa_pairs_schema():
                 assert live_count in LIVE_COUNT_FILTERS, (fname, p["question"], live_count)
             else:
                 assert p.get("expected_keywords"), (fname, p["question"])
+
+
+def test_embed_retries_transient_409():
+    # Workers AI "Cog prediction failed" 409s killed the freshness cron 2026-11-09, -16 and -23
+    failed = Mock(status_code=409, text='{"errors":[{"message":"AiError: AiError: Cog prediction failed","code":8007}]}')
+    ok = Mock(status_code=200)
+    ok.json.return_value = {"result": {"data": [[0.1]]}}
+    env = {"CLOUDFLARE_ACCOUNT_ID": "x", "CLOUDFLARE_API_TOKEN": "x"}
+    with patch.dict("os.environ", env), patch("cf_embed.time.sleep"), patch("cf_embed.requests.post", side_effect=[failed, ok]) as post:
+        assert embed_query("hi") == [0.1]
+    assert post.call_count == 2
 
 
 if __name__ == "__main__":
