@@ -4,7 +4,7 @@
     {
       "name": "senpai-static",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "4173", "-d", "public"],
+      "runtimeArgs": ["-m", "http.server", "4173", "--bind", "127.0.0.1", "-d", "public"],
       "port": 4173
     }
   ]
